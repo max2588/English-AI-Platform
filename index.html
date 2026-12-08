@@ -126,10 +126,16 @@
         <header class="view-head">
           <div>
             <h1>✨ AI 英文老師</h1>
-            <p class="muted">優先檢索 Dify 知識庫，再搭配當前單元教材由 Gemini 用繁體中文回答。</p>
+            <p class="muted">依照學習模式選擇英文字典查詢，或針對課本與文法問題提問。</p>
           </div>
           <div id="ai-unit-pills" class="pill-switcher"></div>
         </header>
+
+        <div class="ai-mode-switch" role="group" aria-label="選擇 AI 英文老師學習模式">
+          <button type="button" class="ai-mode-btn active" data-ai-mode="dictionary" aria-pressed="false">📖 英文字典</button>
+          <button type="button" class="ai-mode-btn" data-ai-mode="teacher" aria-pressed="true">🎓 課本問題</button>
+        </div>
+        <p id="ai-mode-description" class="ai-mode-description">查詢英文單字的中文意思、詞性、發音與例句；也可以接著追問用法。</p>
 
         <div class="chat-card">
           <div id="chat-log" class="chat-log" aria-live="polite">
@@ -141,16 +147,22 @@
             </div>
           </div>
 
-          <div class="quick-prompts">
+          <div id="teacher-quick-prompts" class="quick-prompts">
             <button type="button" id="explain-btn" class="chip-btn">💡 解釋目前單元重點題</button>
             <button type="button" class="chip-btn quick-fill" data-prompt="請用簡單的方式比較這個單元的易錯點，並給我兩個國中常見例句。">📝 整理易錯點＋例句</button>
             <button type="button" class="chip-btn quick-fill" data-prompt="藍鳥口訣是什麼？">🐦 測試知識庫（藍鳥口訣）</button>
           </div>
+          <div id="dictionary-quick-prompts" class="quick-prompts" hidden>
+            <button type="button" class="chip-btn dictionary-fill" data-prompt="apple">🍎 apple</button>
+            <button type="button" class="chip-btn dictionary-fill" data-prompt="beautiful">🌸 beautiful</button>
+            <button type="button" class="chip-btn dictionary-fill" data-prompt="study">📚 study</button>
+            <button type="button" id="dictionary-reset-btn" class="chip-btn">↻ 開始新的查詢</button>
+          </div>
 
           <div class="chat-composer">
             <label for="ask-text" class="sr-only">輸入想問 AI 的問題</label>
-            <textarea id="ask-text" rows="2" maxlength="240" placeholder="例如：為什麼 She 要搭配 is？可以給我另一個例句嗎？"></textarea>
-            <button type="button" id="ask-btn" class="btn-primary">送出</button>
+            <textarea id="ask-text" rows="2" maxlength="240" placeholder="輸入想查詢的英文單字，例如 beautiful"></textarea>
+            <button type="button" id="ask-btn" class="btn-primary">查詢單字</button>
           </div>
 
           <div id="ai-error" class="inline-alert error" role="status" hidden></div>
@@ -163,7 +175,7 @@
         <header class="view-head">
           <div>
             <h1>🔎 開發者檢視：Dify 知識庫與連線狀態</h1>
-            <p class="muted">保留原 V3 後端 <code>/api/coach</code> 與 <code>/api/knowledge</code> 測試面板，方便檢查串接狀態。</p>
+            <p class="muted">檢查 Gemini 助教、Dify 教材知識庫與 Dify 英文字典 Chatflow 的連線狀態。</p>
           </div>
         </header>
 
@@ -175,6 +187,10 @@
           <div class="dev-status-card">
             <span class="muted">Dify 知識庫後端</span>
             <strong id="kb-status">○ 檢查中…</strong>
+          </div>
+          <div class="dev-status-card">
+            <span class="muted">Dify 英文字典 Chatflow</span>
+            <strong id="dictionary-status">○ 檢查中…</strong>
           </div>
         </div>
 

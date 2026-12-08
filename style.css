@@ -495,7 +495,7 @@ code {
 
 .mini-stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
   margin-top: 14px;
 }
@@ -762,6 +762,59 @@ code {
 }
 
 .concept-detail-card p { margin: 8px 0; }
+
+
+/* AI English Teacher mode selector */
+.ai-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.ai-mode-btn {
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.ai-mode-btn:hover:not(:disabled) {
+  background: var(--surface-tint);
+}
+
+.ai-mode-btn.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+
+.ai-mode-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.ai-mode-description {
+  margin: 0 0 14px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  .ai-mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ai-mode-btn {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+}
 
 /* AI Chat View */
 .chat-card {

@@ -1,4 +1,4 @@
-# English Adventure V3 — Dify 知識庫＋Gemini API 測試
+# English Adventure V3 — Dify 知識庫＋Gemini＋英文字典 Chatflow
 
 在 **V2 已經能運作** 的 HTML + Vercel Function + Gemini API 之上，新增一個 Dify Classic Knowledge Base 檢索，其他英文字卡、選擇題、答題成績功能保留。
 
@@ -72,3 +72,40 @@
 - Dify Classic API: https://docs.dify.ai/en/api-reference/guides/knowledge
 - Dify 免費方案：https://dify.ai/dify-cloud
 - Vercel 環境變數：https://vercel.com/docs/environment-variables
+
+
+## English Dictionary Chatflow（新增）
+
+AI 英文老師頁面新增兩種模式，彼此使用不同後端，不會混用 API：
+
+- **英文字典**：直接呼叫 Dify Chatflow App API，不經過 Gemini。
+- **課本問題**：保留既有 `/api/coach`，由 Gemini 搭配 Dify Classic Knowledge Base 檢索回答。
+
+### Vercel 環境變數
+
+新增以下變數：
+
+| 名稱 | 用途 |
+| --- | --- |
+| `DIFY_DICTIONARY_API_KEY` | English Dictionary Chatflow 的 App API Key（本次新增） |
+
+注意：既有的 `DIFY_API_KEY` 是 Dify Knowledge Base Service API Key，供 `/api/knowledge` 和 `/api/coach` 檢索教材使用。兩者不是同一種金鑰，不可互換。
+
+`DIFY_API_BASE_URL` 可沿用既有值；Dify Cloud 預設為 `https://api.dify.ai/v1`。
+
+### 新增 API
+
+- `GET /api/dictionary`：只回報英文字典金鑰是否已設定，不會回傳金鑰。
+- `POST /api/dictionary`：使用 `POST /chat-messages` 呼叫 Chatflow，採用 blocking 回應。
+- 前端以 `sessionStorage` 保存本分頁的 Dify `conversation_id` 及匿名 session user ID；不同瀏覽器分頁/學生不共用對話 ID。
+- 「開始新的查詢」會清除目前分頁的 dictionary conversation ID。
+
+### 測試方式
+
+1. Vercel 新增 `DIFY_DICTIONARY_API_KEY`，Environment 至少勾選 Production。
+2. 儲存後重新部署 Vercel。
+3. 開啟正式網站 → AI 英文老師 → 英文字典。
+4. 查詢 `beautiful`，再追問 `Can you give me another example?`，確認第二次請求延續同一個 Chatflow 對話。
+5. 開發者檢視應顯示「Dify 英文字典已設定」。
+
+本功能的公開 API 目前與既有專題相同，尚未加入正式登入、伺服器端限流或學生額度管理；公開大量使用前需補上存取控制與限流。

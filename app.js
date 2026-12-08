@@ -373,6 +373,10 @@ let activeView = "path";
 let activeLessonId = "be-verbs";
 let asking = false;
 let sfxEnabled = true;
+let aiMode = "dictionary";
+let dictionaryConversationId = null;
+let dictionaryUserId = null;
+const aiChatSnapshots = { dictionary: null, teacher: null };
 
 /* Progress tracking */
 const completedLevels = new Set();
@@ -499,10 +503,12 @@ function recordKpResult(kpId, isCorrect) {
 async function checkApi() {
   const apiEl = $("#api-status");
   const kbEl = $("#kb-status");
+  const dictionaryEl = $("#dictionary-status");
 
   if (location.protocol === "file:") {
     apiEl.textContent = "○ 本地預覽（部署上線後自動連線）";
     kbEl.textContent = "○ 本地預覽（部署上線後自動連線）";
+    if (dictionaryEl) dictionaryEl.textContent = "○ 本地預覽（部署上線後自動連線）";
     return;
   }
 
@@ -524,6 +530,18 @@ async function checkApi() {
     kbEl.classList.toggle("ready", Boolean(data.difyReady));
   } catch {
     kbEl.textContent = "○ Dify 後端未連線";
+  }
+
+  try {
+    const res = await fetch("/api/dictionary", { cache: "no-store" });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    if (dictionaryEl) {
+      dictionaryEl.textContent = data.dictionaryReady ? "● Dify 英文字典已設定" : "○ 尚未設定英文字典金鑰";
+      dictionaryEl.classList.toggle("ready", Boolean(data.dictionaryReady));
+    }
+  } catch {
+    if (dictionaryEl) dictionaryEl.textContent = "○ Dify 英文字典後端未連線";
   }
 }
 
@@ -547,6 +565,9 @@ async function initialize() {
   buildFlashcards();
   renderConceptTree();
   bindScrambleDropZones();
+  // Keep the existing textbook tutor available while opening the new dictionary mode first.
+  aiMode = "teacher";
+  setAiMode("dictionary");
   checkApi();
 }
 
@@ -1556,7 +1577,79 @@ function renderConceptTree() {
   });
 }
 
-/* ===== AI Chat (100% compatible with /api/coach) ===== */
+/* ===== AI English Teacher modes: Dictionary Chatflow + textbook tutor ===== */
+function getDictionaryUserId() {
+  if (dictionaryUserId) return dictionaryUserId;
+  const storageKey = "english-adventure-dictionary-user";
+  try {
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved && /^[a-zA-Z0-9_-]{1,64}$/.test(saved)) {
+      dictionaryUserId = saved;
+      return dictionaryUserId;
+    }
+  } catch {}
+
+  const randomId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID().replace(/-/g, "")
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+  dictionaryUserId = `ea-${randomId}`.slice(0, 64);
+  try { sessionStorage.setItem(storageKey, dictionaryUserId); } catch {}
+  return dictionaryUserId;
+}
+
+function getDictionaryConversationId() {
+  if (dictionaryConversationId) return dictionaryConversationId;
+  try {
+    dictionaryConversationId = sessionStorage.getItem("english-adventure-dictionary-conversation") || null;
+  } catch {}
+  return dictionaryConversationId;
+}
+
+function saveDictionaryConversationId(id) {
+  dictionaryConversationId = id || null;
+  try {
+    if (dictionaryConversationId) sessionStorage.setItem("english-adventure-dictionary-conversation", dictionaryConversationId);
+    else sessionStorage.removeItem("english-adventure-dictionary-conversation");
+  } catch {}
+}
+
+function setAiMode(mode) {
+  if (!["dictionary", "teacher"].includes(mode) || mode === aiMode) return;
+  aiChatSnapshots[aiMode] = $("#chat-log").innerHTML;
+  aiMode = mode;
+
+  $$("[data-ai-mode]").forEach((button) => {
+    const active = button.dataset.aiMode === mode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+    button.disabled = asking;
+  });
+
+  const isDictionary = mode === "dictionary";
+  $("#ai-mode-description").textContent = isDictionary
+    ? "查詢英文單字的中文意思、詞性、發音與例句；也可以接著追問用法。"
+    : "針對目前單元的教材與文法知識點提問，AI 老師會參考 Dify 知識庫回答。";
+  $("#ai-unit-pills").hidden = isDictionary;
+  $("#teacher-quick-prompts").hidden = isDictionary;
+  $("#dictionary-quick-prompts").hidden = !isDictionary;
+  $("#explain-btn").hidden = isDictionary;
+  $("#ask-text").placeholder = isDictionary
+    ? "輸入想查詢的英文單字，例如 beautiful；也可以輸入追問"
+    : "例如：為什麼 She 要搭配 is？可以給我另一個例句嗎？";
+  $("#ask-btn").textContent = isDictionary ? "查詢單字" : "送出";
+
+  const snapshot = aiChatSnapshots[mode];
+  if (snapshot) {
+    $("#chat-log").innerHTML = snapshot;
+  } else {
+    $("#chat-log").replaceChildren();
+    appendChatBubble("assistant", isDictionary
+      ? "嗨！我是你的英文字典。輸入英文單字，我會整理中文意思、詞性、發音與簡單例句。你也可以接著問我更多用法。"
+      : "嗨！我是你的英文助教。你可以選下方快捷提問，或直接輸入文法疑問，我會參考知識庫教材幫你解答。");
+    aiChatSnapshots[mode] = $("#chat-log").innerHTML;
+  }
+}
+
 function appendChatBubble(role, text, sourceNote = "") {
   const log = $("#chat-log");
   const msg = elem("div", `chat-msg ${role}`);
@@ -1606,6 +1699,7 @@ async function askAi(defaultExplain = false) {
   asking = true;
   $("#ask-btn").disabled = true;
   $("#explain-btn").disabled = true;
+  $$("[data-ai-mode]").forEach((button) => { button.disabled = true; });
   const thinking = appendChatBubble("assistant", "AI 老師正在參考教材並思考…");
 
   try {
@@ -1634,7 +1728,75 @@ async function askAi(defaultExplain = false) {
     asking = false;
     $("#ask-btn").disabled = false;
     $("#explain-btn").disabled = false;
+    $$("[data-ai-mode]").forEach((button) => { button.disabled = false; });
   }
+}
+
+async function askDictionary() {
+  if (asking) return;
+  const text = $("#ask-text").value.trim();
+  const errBox = $("#ai-error");
+  errBox.hidden = true;
+
+  if (!text) {
+    errBox.hidden = false;
+    errBox.textContent = "請先輸入想查詢的英文單字或追問內容。";
+    return;
+  }
+  if (text.length > 240) {
+    errBox.hidden = false;
+    errBox.textContent = "查詢內容不能超過 240 個字。";
+    return;
+  }
+
+  $("#ask-text").value = "";
+  appendChatBubble("user", text);
+
+  if (location.protocol === "file:") {
+    appendChatBubble("assistant",
+      "目前是本機 file:// 預覽模式，無法呼叫 Vercel 的 Dify 英文字典 API。請使用 Vercel 部署網址測試，或在本機啟動 Vercel 開發環境。",
+      "ℹ️ 英文字典使用獨立的 Dify Chatflow API");
+    return;
+  }
+
+  asking = true;
+  $("#ask-btn").disabled = true;
+  $("#dictionary-reset-btn").disabled = true;
+  $$("[data-ai-mode]").forEach((button) => { button.disabled = true; });
+  const thinking = appendChatBubble("assistant", "正在查詢單字…");
+
+  try {
+    const resp = await fetch("/api/dictionary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: text,
+        conversationId: getDictionaryConversationId(),
+        user: getDictionaryUserId()
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `英文字典 API 呼叫失敗（HTTP ${resp.status}）`);
+    if (typeof data.conversationId === "string" && data.conversationId) {
+      saveDictionaryConversationId(data.conversationId);
+    }
+    thinking.replaceChildren(
+      elem("p", "", data.answer || "英文字典沒有回傳文字，請再試一次。"),
+      elem("div", "bubble-source", "📖 English Dictionary · Dify Chatflow")
+    );
+  } catch (error) {
+    thinking.replaceChildren(elem("p", "", "❗ " + error.message));
+  } finally {
+    asking = false;
+    $("#ask-btn").disabled = false;
+    $("#dictionary-reset-btn").disabled = false;
+    $$("[data-ai-mode]").forEach((button) => { button.disabled = false; });
+  }
+}
+
+function askCurrentAiMode(defaultExplain = false) {
+  if (aiMode === "dictionary") return askDictionary();
+  return askAi(defaultExplain);
 }
 
 /* ===== Dify Knowledge Search (100% compatible with /api/knowledge) ===== */
@@ -1680,6 +1842,13 @@ async function searchKnowledge() {
   } finally {
     btn.disabled = false;
   }
+}
+
+function resetDictionaryConversation() {
+  saveDictionaryConversationId(null);
+  $("#chat-log").replaceChildren();
+  appendChatBubble("assistant", "已開始新的英文字典對話。請輸入想查詢的英文單字。");
+  aiChatSnapshots.dictionary = $("#chat-log").innerHTML;
 }
 
 /* ===== Event Bindings ===== */
@@ -1806,8 +1975,18 @@ $$(".quick-fill").forEach((btn) => {
     $("#ask-text").focus();
   });
 });
-$("#ask-btn").addEventListener("click", () => askAi(false));
-$("#explain-btn").addEventListener("click", () => askAi(true));
+$("#ask-btn").addEventListener("click", () => askCurrentAiMode(false));
+$("#explain-btn").addEventListener("click", () => askCurrentAiMode(true));
+$$("[data-ai-mode]").forEach((button) => {
+  button.addEventListener("click", () => setAiMode(button.dataset.aiMode));
+});
+$$(".dictionary-fill").forEach((button) => {
+  button.addEventListener("click", () => {
+    $("#ask-text").value = button.dataset.prompt || "";
+    $("#ask-text").focus();
+  });
+});
+$("#dictionary-reset-btn").addEventListener("click", resetDictionaryConversation);
 $("#kb-search-btn").addEventListener("click", searchKnowledge);
 
 initialize();
