@@ -3,82 +3,392 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eff9f1">
-  <meta name="description" content="英文題庫、文法知識點與 Dify 知識庫與 Gemini AI 教學整合測試。">
-  <title>English Adventure V3 | Dify 知識庫測試</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <meta name="theme-color" content="#f7faf8">
+  <meta name="description" content="English Adventure V3 — 國中英語適性化互動學習平台，結合多鄰國混合關卡、錯題重測與 FCA 知識點連結補救。">
+  <title>English Adventure V3｜適性化英語學習平台</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <main class="layout">
-    <header class="site-header">
-      <div class="brand-mark" aria-hidden="true">EA</div>
-      <div>
-        <div class="brand">English Adventure <span class="version">V3</span></div>
-        <div class="subtitle">英文教材 × 題庫 × Dify RAG × Gemini AI｜功能整合測試</div>
+  <!-- Main App Shell (3-column Duolingo structure in clean Style A academy palette) -->
+  <div id="app-shell" class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="left-rail" aria-label="主導覽列">
+      <div class="brand-wrap">
+        <div class="brand-mark" aria-hidden="true">EA</div>
+        <div>
+          <div class="brand">English Adventure</div>
+          <div class="brand-sub">V3 · 國中英語 A1–A2</div>
+        </div>
       </div>
+
+      <nav class="nav-list" role="tablist" aria-label="功能選單">
+        <button type="button" class="nav-item active" data-view="path" aria-selected="true">
+          <span class="nav-icon" aria-hidden="true">🗺️</span>
+          <span>學習地圖</span>
+        </button>
+        <button type="button" class="nav-item" data-view="flashcards" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">🃏</span>
+          <span>文法翻卡</span>
+        </button>
+        <button type="button" class="nav-item" data-view="concepts" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">🔗</span>
+          <span>知識點圖譜</span>
+        </button>
+        <button type="button" class="nav-item" data-view="ai" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">✨</span>
+          <span>AI 英文老師</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" class="nav-item subtle" data-view="dev" aria-selected="false">
+          <span class="nav-icon" aria-hidden="true">🔎</span>
+          <span>Dify 測試＆狀態</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Main View -->
+    <main class="main-stage">
+      <!-- VIEW 1: Duolingo-Style Mixed Learning Path -->
+      <section id="view-path" class="view-panel">
+        <header class="view-head">
+          <div>
+            <h1>我的學習路徑</h1>
+            <p class="muted">每關皆為<strong>聽、說、讀、寫混合闖關</strong>；答錯會即時提供知識點連結小卡，並於關卡末尾自動安排錯題重測。</p>
+          </div>
+          <span class="audience-tag">🎯 國中英語（CEFR A1–A2）</span>
+        </header>
+
+        <div id="learning-path" class="learning-path">
+          <p class="muted">載入課程地圖中…</p>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Focused Flashcards Deck -->
+      <section id="view-flashcards" class="view-panel" hidden>
+        <header class="view-head">
+          <div>
+            <h1>🃏 文法重點翻卡</h1>
+            <p class="muted">點擊卡片翻面自我檢測，搭配語音朗讀加深記憶。</p>
+          </div>
+          <div id="fc-unit-pills" class="pill-switcher"></div>
+        </header>
+
+        <div class="center-card-wrap">
+          <div class="deck-meta">
+            <span id="fc-unit-label" class="tiny-pill">Unit 1</span>
+            <span id="flashcard-counter" class="muted">1 / 3</span>
+          </div>
+
+          <button type="button" id="flashcard" class="flashcard" aria-pressed="false">
+            <span class="flashcard-face flashcard-front">
+              <span class="flashcard-tag">概念提示 · 點擊翻面</span>
+              <strong id="flashcard-front-text">載入中…</strong>
+              <span class="flashcard-hint">想想看對應的英文規則與例句</span>
+            </span>
+            <span class="flashcard-face flashcard-back">
+              <span class="flashcard-tag back">完整規則與例句</span>
+              <strong id="flashcard-back-text">載入中…</strong>
+              <span id="flashcard-example-text" class="flashcard-example"></span>
+            </span>
+          </button>
+
+          <div class="flashcard-controls">
+            <button type="button" id="fc-prev-btn" class="btn-outline">← 上一張</button>
+            <button type="button" id="fc-speak-btn" class="btn-soft">🔊 朗讀例句</button>
+            <button type="button" id="fc-next-btn" class="btn-outline">下一張 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: FCA Knowledge Point Links Graph -->
+      <section id="view-concepts" class="view-panel" hidden>
+        <header class="view-head">
+          <div>
+            <h1>🔗 知識與知識點的連結</h1>
+            <p class="muted">呈現從基礎到進階的文法概念階層；闖關答錯時也會透過此連結即時推送對應知識點小卡（預留接軌 Dify / FCA 知識庫）。</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot pending"></i>待檢測</span>
+            <span class="legend-item"><i class="dot mastered"></i>已掌握</span>
+            <span class="legend-item"><i class="dot weak"></i>需補強</span>
+          </div>
+        </header>
+
+        <div id="concept-tree" class="concept-tree"></div>
+        <div id="concept-detail" class="concept-detail-card" hidden></div>
+      </section>
+
+      <!-- VIEW 4: AI English Tutor Chat -->
+      <section id="view-ai" class="view-panel" hidden>
+        <header class="view-head">
+          <div>
+            <h1>✨ AI 英文老師</h1>
+            <p class="muted">優先檢索 Dify 知識庫，再搭配當前單元教材由 Gemini 用繁體中文回答。</p>
+          </div>
+          <div id="ai-unit-pills" class="pill-switcher"></div>
+        </header>
+
+        <div class="chat-card">
+          <div id="chat-log" class="chat-log" aria-live="polite">
+            <div class="chat-msg assistant">
+              <div class="avatar" aria-hidden="true">AI</div>
+              <div class="bubble">
+                <p>嗨！我是你的英文助教。你可以選下方快捷提問，或直接輸入文法疑問，我會參考知識庫教材幫你解答。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-prompts">
+            <button type="button" id="explain-btn" class="chip-btn">💡 解釋目前單元重點題</button>
+            <button type="button" class="chip-btn quick-fill" data-prompt="請用簡單的方式比較這個單元的易錯點，並給我兩個國中常見例句。">📝 整理易錯點＋例句</button>
+            <button type="button" class="chip-btn quick-fill" data-prompt="藍鳥口訣是什麼？">🐦 測試知識庫（藍鳥口訣）</button>
+          </div>
+
+          <div class="chat-composer">
+            <label for="ask-text" class="sr-only">輸入想問 AI 的問題</label>
+            <textarea id="ask-text" rows="2" maxlength="240" placeholder="例如：為什麼 She 要搭配 is？可以給我另一個例句嗎？"></textarea>
+            <button type="button" id="ask-btn" class="btn-primary">送出</button>
+          </div>
+
+          <div id="ai-error" class="inline-alert error" role="status" hidden></div>
+          <p class="tiny-note">AI 回覆僅供學習參考，請勿輸入個人敏感資料；測試期間請留意 API 免費額度。</p>
+        </div>
+      </section>
+
+      <!-- VIEW 5: Developer Dify Retrieval & API Status -->
+      <section id="view-dev" class="view-panel" hidden>
+        <header class="view-head">
+          <div>
+            <h1>🔎 開發者檢視：Dify 知識庫與連線狀態</h1>
+            <p class="muted">保留原 V3 後端 <code>/api/coach</code> 與 <code>/api/knowledge</code> 測試面板，方便檢查串接狀態。</p>
+          </div>
+        </header>
+
+        <div class="dev-status-row">
+          <div class="dev-status-card">
+            <span class="muted">Gemini 助教後端</span>
+            <strong id="api-status">○ 檢查中…</strong>
+          </div>
+          <div class="dev-status-card">
+            <span class="muted">Dify 知識庫後端</span>
+            <strong id="kb-status">○ 檢查中…</strong>
+          </div>
+        </div>
+
+        <div class="dev-panel">
+          <label for="kb-query" class="field-label">輸入 Dify 知識庫檢索問題：</label>
+          <textarea id="kb-query" rows="2" maxlength="240" placeholder="試試：藍鳥口訣是什麼？">藍鳥口訣是什麼？</textarea>
+          <div class="dev-actions">
+            <button id="kb-search-btn" type="button" class="btn-soft">搜尋 Dify 教材</button>
+          </div>
+          <div id="kb-feedback" class="inline-alert" aria-live="polite" hidden></div>
+          <div id="kb-results" class="kb-results" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Compact Status Rail -->
+    <aside class="right-rail" aria-label="學習進度摘要">
+      <div class="rail-card">
+        <div class="rail-card-head">
+          <strong>今日學習進度</strong>
+          <span id="xp-badge" class="xp-pill">0 XP</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="overall-progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="mini-stats">
+          <div>
+            <strong id="stat-nodes">0 / 6</strong>
+            <span>完成關卡</span>
+          </div>
+          <div>
+            <strong id="stat-accuracy">--%</strong>
+            <span>首次答對率</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-card">
+        <div class="rail-card-head">
+          <strong>知識點掌握狀態</strong>
+          <button type="button" id="rail-to-concepts" class="text-link">看圖譜 →</button>
+        </div>
+        <ul id="rail-concept-list" class="rail-kp-list"></ul>
+      </div>
+
+      <div class="rail-card tip-card">
+        <strong>💡 適性化補救機制</strong>
+        <p id="rail-tip-text">闖關時答錯不直接跳過：系統會顯示對應知識點小卡讓你即時回顧，並在關卡末尾附帶提示讓你重測一次！</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Duolingo-Style Full-Focus Mixed Lesson Overlay -->
+  <div id="lesson-overlay" class="lesson-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="session-title">
+    <header class="session-topbar">
+      <button type="button" id="session-close-btn" class="close-btn" aria-label="離開練習">✕</button>
+      <div class="session-progress-wrap">
+        <div class="progress-track lg" aria-hidden="true">
+          <div id="session-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+      <span id="session-step-label" class="session-step">1 / 4</span>
+      <button type="button" id="sfx-toggle-btn" class="sfx-btn" title="開啟/關閉答題音效" aria-pressed="true">🔔</button>
     </header>
 
-    <section class="intro" aria-labelledby="page-title">
-      <span class="eyebrow">WELCOME TO YOUR ENGLISH JOURNEY</span>
-      <h1 id="page-title">每天練習一點點，<br>英文進步看得見。</h1>
-      <p>先閱讀知識點，再回答幾題英文。遇到不懂的地方，試著請 AI 老師解釋。</p>
-      <div class="chips"><span>📘 2 個文法單元</span><span>✏️ 6 題測試題庫</span><span>✨ Gemini AI 問答</span><span>🔎 Dify 知識庫檢索</span></div>
-    </section>
+    <div class="session-body">
+      <div class="session-container">
+        <div class="session-meta-row">
+          <span id="session-unit-pill" class="tiny-pill">Unit 1</span>
+          <span id="session-kp-pill" class="kp-chip">🔗 K1</span>
+          <span id="session-retry-pill" class="retry-pill" hidden>🔁 錯題補強重測</span>
+        </div>
 
-    <section class="lesson-chooser panel" aria-labelledby="lesson-title">
-      <div class="section-heading"><h2 id="lesson-title">選擇英文單元</h2><span class="muted">教材來自 data/lessons.json</span></div>
-      <div id="lesson-buttons" class="lesson-buttons"><p class="muted">載入教材中…</p></div>
-    </section>
+        <h2 id="session-title" class="session-heading">準備中…</h2>
 
-    <section class="knowledge panel" aria-labelledby="knowledge-heading">
-      <div class="section-heading"><h2 id="knowledge-heading">📚 本單元知識點</h2><span id="lesson-level" class="tiny-pill"></span></div>
-      <h3 id="knowledge-title">準備載入…</h3>
-      <p id="knowledge-description" class="muted"></p>
-      <ul id="knowledge-rules"></ul>
-    </section>
+        <!-- Retry Hint Banner (shown automatically on mistake retries) -->
+        <div id="retry-hint-box" class="retry-hint-box" hidden>
+          <div>
+            <strong>💡 錯題提示</strong>
+            <p id="retry-hint-text"></p>
+          </div>
+          <button type="button" id="retry-open-kp-btn" class="btn-soft sm">📖 回看知識點</button>
+        </div>
 
-    <section class="quiz panel" aria-labelledby="quiz-title">
-      <div class="section-heading"><h2 id="quiz-title">✏️ 英文小測驗</h2><span id="progress-label" class="muted">0 / 0</span></div>
-      <div class="progress-track" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
-      <div id="quiz-area">
-        <p id="question" class="question">載入中…</p>
-        <div id="options" class="options"></div>
-        <div id="feedback" class="feedback" role="status" hidden></div>
-        <button id="next-btn" class="primary" type="button" hidden>下一題 →</button>
+        <!-- Stage A: Grammar Guide -->
+        <div id="stage-guide" class="stage-content" hidden>
+          <p id="guide-desc" class="guide-desc"></p>
+          <ul id="guide-rules" class="guide-rule-list"></ul>
+        </div>
+
+        <!-- Stage B: Multiple Choice Quiz -->
+        <div id="stage-quiz" class="stage-content" hidden>
+          <div class="prompt-card">
+            <p id="quiz-question" class="big-sentence"></p>
+            <div class="tts-row">
+              <button type="button" id="quiz-speak-btn" class="icon-btn">🔊 朗讀</button>
+              <button type="button" id="quiz-slow-btn" class="icon-btn">🐢 慢速</button>
+              <button type="button" id="quiz-hint-btn" class="icon-btn hint-trigger">💡 看提示</button>
+            </div>
+            <p id="quiz-inline-hint" class="inline-hint" hidden></p>
+          </div>
+          <div id="quiz-options" class="duo-options"></div>
+        </div>
+
+        <!-- Stage B2: Listening Comprehension (Multiple Choice) -->
+        <div id="stage-listening" class="stage-content" hidden>
+          <div class="listen-card">
+            <div class="prompt-caption" id="listen-instruction">仔細聽完整英文句子或短對話，選出正確答案</div>
+            <div class="listen-controls">
+              <button type="button" id="listen-play-btn" class="listen-main-btn">
+                <span class="listen-icon" aria-hidden="true">🔊</span>
+                <span>播放題目語音</span>
+              </button>
+              <button type="button" id="listen-slow-btn" class="btn-soft">🐢 慢速播放</button>
+              <button type="button" id="listen-hint-btn" class="icon-btn hint-trigger">💡 聽力提示</button>
+            </div>
+            <p id="listen-inline-hint" class="inline-hint" hidden></p>
+          </div>
+          <div id="listen-options" class="duo-options"></div>
+        </div>
+
+        <!-- Stage C: Drag-and-Drop Scramble / Listening Dictation Scramble -->
+        <div id="stage-scramble" class="stage-content" hidden>
+          <div class="prompt-card">
+            <div id="scramble-caption" class="prompt-caption">請將單字卡<strong>拖曳或點擊</strong>到作答區（作答區內可左右拖曳排序）</div>
+            <p id="scramble-hint" class="big-sentence"></p>
+            <div class="tts-row">
+              <button type="button" id="scramble-listen-btn" class="icon-btn">🔊 播放語音</button>
+              <button type="button" id="scramble-slow-btn" class="icon-btn">🐢 慢速</button>
+              <button type="button" id="scramble-reset-btn" class="icon-btn">↺ 重排</button>
+              <button type="button" id="scramble-hint-btn" class="icon-btn hint-trigger">💡 看提示</button>
+            </div>
+            <p id="scramble-inline-hint" class="inline-hint" hidden></p>
+          </div>
+
+          <div id="scramble-answer-zone" class="answer-zone" aria-label="作答拼句區">
+            <span class="placeholder">把下方單字卡拖到這裡，或直接點擊…</span>
+          </div>
+          <div id="scramble-bank" class="word-bank" aria-label="單字卡區"></div>
+        </div>
+
+        <!-- Stage C2: Speaking Test -->
+        <div id="stage-speaking" class="stage-content" hidden>
+          <div class="prompt-card speak-prompt-card">
+            <div class="prompt-caption">先聽示範發音，再按下麥克風大聲唸出這句英文</div>
+            <div id="speak-target-words" class="speak-words" aria-label="目標英文句子"></div>
+            <p id="speak-zh-hint" class="muted speak-zh"></p>
+            <div class="tts-row">
+              <button type="button" id="speak-demo-btn" class="icon-btn">🔊 聽示範發音</button>
+              <button type="button" id="speak-demo-slow-btn" class="icon-btn">🐢 慢速示範</button>
+            </div>
+          </div>
+
+          <div class="mic-panel">
+            <button type="button" id="mic-record-btn" class="mic-btn">
+              <span class="mic-icon" aria-hidden="true">🎤</span>
+              <span id="mic-btn-label">按一下開始唸英文</span>
+            </button>
+            <div id="speak-result-box" class="speak-result" hidden>
+              <div class="speak-result-head">
+                <span class="muted">語音辨識結果</span>
+                <strong id="speak-score-pill" class="tiny-pill">0%</strong>
+              </div>
+              <p id="speak-transcript" class="speak-transcript"></p>
+            </div>
+            <p id="speak-env-note" class="tiny-note"></p>
+            <button type="button" id="speak-skip-btn" class="text-link skip-link">目前不方便說話（先跳過此題）</button>
+          </div>
+        </div>
+
+        <!-- Stage D: Session Complete Celebration -->
+        <div id="stage-complete" class="stage-content complete-stage" hidden>
+          <div class="complete-badge" aria-hidden="true">🏆</div>
+          <h3 id="complete-heading">關卡完成！</h3>
+          <p id="complete-sub" class="muted"></p>
+          <div id="complete-summary" class="complete-summary"></div>
+        </div>
       </div>
-      <div id="finish-panel" class="finish" hidden>
-        <div class="trophy">🏆</div>
-        <h3>完成這個單元了！</h3>
-        <p id="score-summary"></p>
-        <button id="restart-btn" class="primary" type="button">再練習一次</button>
-      </div>
-    </section>
+    </div>
 
-    <section class="kb-panel panel" aria-labelledby="kb-title">
-      <div class="section-heading"><h2 id="kb-title">🔎 Dify 知識庫檢索測試</h2><span id="kb-status" class="tiny-pill">檢查 Dify 中…</span></div>
-      <p class="muted">這裡會實際呼叫 Dify Classic Knowledge Base API，顯示搜尋到的教材片段。請先在 Dify 上傳範例教材並設定兩個環境變數。</p>
-      <label for="kb-query">輸入檢索問題：</label>
-      <textarea id="kb-query" rows="2" maxlength="240" placeholder="試試：藍鳥口訣是什麼？">藍鳥口訣是什麼？</textarea>
-      <div class="kb-actions"><button id="kb-search-btn" type="button" class="secondary">搜尋 Dify 教材</button></div>
-      <div id="kb-feedback" class="ai-answer" aria-live="polite" hidden></div>
-      <div id="kb-results" class="kb-results" aria-live="polite"></div>
-    </section>
-
-    <section class="ai-panel panel" aria-labelledby="ai-title">
-      <div class="section-heading"><h2 id="ai-title">✨ 詢問 AI 英文老師</h2><span id="api-status" class="tiny-pill">檢查 API 中…</span></div>
-      <p class="muted">若 Dify 已設定，AI 會先檢索知識庫，再搭配本單元題目由 Gemini 回答。若未設定 Dify，會延續 V2 的本地教材模式。</p>
-      <label for="ask-text">想問 AI 什麼問題？</label>
-      <textarea id="ask-text" rows="3" maxlength="240" placeholder="例如：為什麼 She 要搭配 is？可以給我另一個例句嗎？"></textarea>
-      <div class="ai-actions">
-        <button type="button" id="explain-btn" class="secondary">解釋目前這一題</button>
-        <button type="button" id="ask-btn" class="primary">送出問題給 AI</button>
+    <!-- Duolingo-Style Sticky Bottom Bar with Integrated Knowledge-Link Remedy -->
+    <footer id="session-footer" class="session-footer">
+      <div class="session-footer-inner">
+        <div id="session-feedback-area" class="session-feedback-area">
+          <div id="session-feedback-title" class="fb-title"></div>
+          <p id="session-feedback-text" class="fb-text"></p>
+          <div id="session-remedy-row" class="fb-remedy" hidden>
+            <span id="session-remedy-text"></span>
+            <button type="button" id="session-open-kp-btn" class="btn-soft sm">📖 查看知識點小卡</button>
+            <button type="button" id="session-ask-ai-btn" class="btn-outline sm">✨ 問 AI 老師</button>
+          </div>
+        </div>
+        <div class="session-footer-actions">
+          <button type="button" id="session-primary-btn" class="btn-primary lg">檢查答案</button>
+        </div>
       </div>
-      <div id="ai-answer" class="ai-answer" role="status" aria-live="polite" hidden></div>
-      <div id="ai-source-note" class="ai-source-note" aria-live="polite" hidden></div>
-      <p class="note">AI 回覆僅供學習參考。請勿輸入姓名、密碼等個人敏感資料；公開測試期間請控制 API 使用次數。</p>
-    </section>
-    <footer>English Adventure V3 · Vercel Functions + Dify Classic Knowledge API + Gemini · 專題測試版</footer>
-  </main>
+    </footer>
+
+    <!-- In-Lesson Knowledge Point Popup Modal (Bridges Duolingo Flow + FCA Concept Links!) -->
+    <div id="kp-modal" class="kp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="kp-modal-title">
+      <div class="kp-modal-card">
+        <div class="kp-modal-head">
+          <span id="kp-modal-code" class="tiny-pill">K1</span>
+          <button type="button" id="kp-modal-close" class="close-btn sm" aria-label="關閉知識點小卡">✕</button>
+        </div>
+        <h3 id="kp-modal-title">知識點標題</h3>
+        <div id="kp-modal-chain" class="kp-chain"></div>
+        <p id="kp-modal-detail" class="kp-modal-desc"></p>
+        <div id="kp-modal-rules" class="kp-modal-rules"></div>
+        <div class="kp-modal-foot">
+          <button type="button" id="kp-modal-ok" class="btn-primary">我看懂了，回到題目 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
