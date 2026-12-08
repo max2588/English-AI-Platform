@@ -193,3 +193,4 @@ $("#restart-btn").addEventListener("click", () => chooseLesson(selectedLesson.id
 $("#ask-btn").addEventListener("click", () => askAi(false));
 $("#explain-btn").addEventListener("click", () => askAi(true));
 initialize();
+
