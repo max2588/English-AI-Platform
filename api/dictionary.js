@@ -88,8 +88,33 @@ module.exports = async function handler(req, res) {
     });
 
     if (!response.ok) {
+      // Preserve Dify's safe error code/message so configuration problems (for example,
+      // required Chatflow Start-node inputs) can be diagnosed instead of being hidden.
+      let difyCode = null;
+      let difyMessage = null;
+      try {
+        const rawError = await response.text();
+        let errorData = null;
+        try { errorData = JSON.parse(rawError); } catch {}
+        if (errorData && typeof errorData === 'object') {
+          if (typeof errorData.code === 'string') difyCode = errorData.code.slice(0, 100);
+          if (typeof errorData.message === 'string') difyMessage = errorData.message;
+          else if (typeof errorData.error === 'string') difyMessage = errorData.error;
+        }
+      } catch {}
+
+      if (typeof difyMessage === 'string') {
+        difyMessage = difyMessage
+          .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+          .replace(/app-[A-Za-z0-9_-]{8,}/g, 'app-[redacted]')
+          .slice(0, 400);
+      }
+
+      const detail = difyMessage ? ` Dify 詳細訊息：${difyMessage}` : '';
       return res.status(response.status === 429 ? 429 : 502).json({
-        error: getDifyError(response.status)
+        error: `${getDifyError(response.status)}${detail}`,
+        difyStatus: response.status,
+        difyCode
       });
     }
 

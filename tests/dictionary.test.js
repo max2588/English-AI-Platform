@@ -128,3 +128,28 @@ test('POST maps Dify authentication failures to a safe message', async () => {
     assert.equal(JSON.stringify(res.body).includes('wrong-key'), false);
   });
 });
+
+
+test('POST exposes Dify 400 code and message without exposing credentials', async () => {
+  await withEnv({ DIFY_DICTIONARY_API_KEY: 'dictionary-secret-test' }, async () => {
+    global.fetch = async (_url, options) => {
+      assert.equal(options.headers.Authorization, 'Bearer dictionary-secret-test');
+      return {
+        ok: false,
+        status: 400,
+        text: async () => JSON.stringify({
+          code: 'invalid_param',
+          message: 'The input word is required.'
+        })
+      };
+    };
+
+    const res = createRes();
+    await handler({ method: 'POST', body: { query: 'beautiful', user: 'ea-session-123' } }, res);
+    assert.equal(res.code, 502);
+    assert.equal(res.body.difyStatus, 400);
+    assert.equal(res.body.difyCode, 'invalid_param');
+    assert.match(res.body.error, /The input word is required/);
+    assert.equal(JSON.stringify(res.body).includes('dictionary-secret-test'), false);
+  });
+});
